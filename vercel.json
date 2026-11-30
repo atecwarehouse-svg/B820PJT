@@ -1,12 +1,9 @@
 {
-  "crons": [
+  "redirects": [
     {
-      "path": "/api/teams/cron",
-      "schedule": "0 17 * * *"
-    },
-    {
-      "path": "/api/handover/cron",
-      "schedule": "0 0 * * 3"
+      "source": "/(.*)",
+      "destination": "https://atec-pjtphoto.duckdns.org:5000/$1",
+      "permanent": false
     }
   ]
 }
