@@ -1,0 +1,10 @@
+# ── 인천B820 사진첩(b820-selfhost) — 기존 crontab 맨 뒤에 합친다(덮어쓰기 금지) ──
+#   crontab -l > ~/crontab.bak && ( cat ~/crontab.bak; echo; cat selfhost/crontab.txt ) | crontab -
+#   되돌리기: crontab ~/crontab.bak
+CRON_TZ=Asia/Seoul
+# 02:00 매일 팀즈 진행현황 (예전 Vercel 0 17 * * * UTC)
+0 2 * * * $HOME/B820PJT/selfhost/cron.sh teams >> $HOME/b820-cron.log 2>&1
+# 수 09:00 센터별 진척율 (예전 Vercel 0 0 * * 3 UTC)
+0 9 * * 3 $HOME/B820PJT/selfhost/cron.sh handover >> $HOME/b820-cron.log 2>&1
+# 04:00 DB·양식 백업 (bustime 03:40, atmob 03:00, atplan 03:20과 안 겹치게)
+0 4 * * * $HOME/B820PJT/selfhost/backup.sh >> $HOME/b820-cron.log 2>&1

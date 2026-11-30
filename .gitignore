@@ -46,3 +46,7 @@ lib/export/templates/*.xlsx
 
 # 새 프로젝트 양식 마스터(차량 데이터 없음) — 배포 번들에 들어가야 하므로 커밋
 !lib/export/templates/v2-master.xlsx
+
+# 자체 서버 데이터(양식 엑셀 등) — 서버 디스크에만
+/selfhost/data/
+/selfhost/app.env

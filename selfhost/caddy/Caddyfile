@@ -1,0 +1,13 @@
+{
+	admin off
+	auto_https disable_redirects # 80 포트는 안 씀
+}
+
+{$SITE_DOMAIN}:{$HTTPS_PORT} {
+	tls {
+		dns duckdns {env.DUCKDNS_TOKEN}
+		resolvers 1.1.1.1 8.8.8.8 # 발급 확인용 TXT 조회 — 회사 DNS 캐시 우회
+	}
+	encode gzip
+	reverse_proxy web:3000
+}

@@ -1,0 +1,83 @@
+# 회사 서버 자체 운영 구성 — Supabase를 DB(Postgres) + PostgREST로 대체, 앞에 https(Caddy).
+# 비밀값은 같은 폴더 .env(저장소 제외): DB_PASSWORD, AUTHENTICATOR_PASSWORD, JWT_SECRET, SERVICE_ROLE_KEY, ANON_KEY,
+#   SITE_DOMAIN(예: xxx.duckdns.org), HTTPS_PORT(외부 공개 포트), DUCKDNS_TOKEN
+# 외부에 열리는 건 caddy 하나뿐. db·rest는 도커망 안에서만, web은 서버 안(127.0.0.1)에서만.
+name: b820-selfhost
+
+x-logging: &logging # 컨테이너 로그가 끝없이 쌓이지 않게(10MB × 3개까지만) — 회사 서버 규칙
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  db:
+    image: postgres:17 # alpine 판은 CentOS 7(커널 3.10)에서 initdb EPERM — bustime 사례
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 를 .env 에 넣으세요}
+      AUTHENTICATOR_PASSWORD: ${AUTHENTICATOR_PASSWORD}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro,z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+
+  rest:
+    image: postgrest/postgrest:v12.2.12
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public # 실제 목록은 DB의 authenticator 롤 설정(pgrst.db_schemas)이 우선
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_MAX_ROWS: 5000 # 운영 Supabase Max Rows와 같게(2026-07-21 5000으로 올림)
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      args:
+        GIT_SHA: ${GIT_SHA:-}
+    restart: unless-stopped
+    logging: *logging
+    env_file:
+      # 구글 드라이브·팀즈·Gmail·Gemini 키 — 서버에만 두는 파일(저장소 제외). 없으면 실발송 차단(리허설)
+      - path: app.env
+        required: false
+    environment:
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+      POSTGREST_URL: http://rest:3000
+      LOCAL_FILES_DIR: /app/data
+    volumes:
+      - ./data:/app/data:z
+    depends_on:
+      - rest
+    ports:
+      - "127.0.0.1:8091:3000" # 서버 안에서만(크론·점검용). 외부는 caddy(https)로
+
+  caddy:
+    build: ./caddy
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-}
+      HTTPS_PORT: ${HTTPS_PORT:-}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:-}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - caddydata:/data # 인증서 — 지우면 재발급(주 5회 한도)
+    depends_on:
+      - web
+    ports:
+      - "${HTTPS_PORT:-9443}:${HTTPS_PORT:-9443}"
+    profiles: [https] # PC 리허설에선 안 뜸. 서버: docker compose --profile https up -d
+
+volumes:
+  dbdata:
+  caddydata:
