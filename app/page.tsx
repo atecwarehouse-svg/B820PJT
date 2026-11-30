@@ -68,15 +68,11 @@ export default async function ProjectSelectPage() {
             );
             return (
               <li key={p.slug} className="motion-safe:animate-rise" style={rise(i)}>
-                {p.kind !== "link" ? (
-                  <Link href={projectHome(p.slug)} className={card(p.color)}>
-                    {inner}
-                  </Link>
-                ) : (
-                  <a href={p.url ?? "#"} className={card(p.color)}>
-                    {inner}
-                  </a>
-                )}
+                {/* 프로젝트 카드는 <Link> 대신 <a>(새로 불러오기) — 프로젝트 홈은 모두 같은 화면 파일(/b820)이라
+                    앱 안 이동이면 Next 라우터가 먼저 연 프로젝트 화면을 그대로 재사용한다(11/30 재현) */}
+                <a href={p.kind !== "link" ? projectHome(p.slug) : (p.url ?? "#")} className={card(p.color)}>
+                  {inner}
+                </a>
               </li>
             );
           })}
