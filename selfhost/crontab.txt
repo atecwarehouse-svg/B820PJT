@@ -8,3 +8,5 @@ CRON_TZ=Asia/Seoul
 0 9 * * 3 $HOME/B820PJT/selfhost/cron.sh handover >> $HOME/b820-cron.log 2>&1
 # 04:00 DB·양식 백업 (같은 서버 다른 앱 백업 시각과 안 겹치게)
 0 4 * * * $HOME/B820PJT/selfhost/backup.sh >> $HOME/b820-cron.log 2>&1
+# 2분마다 자동 배포 — main에 새 커밋이 있을 때만 web 다시 빌드(없으면 조용히 끝)
+*/2 * * * * $HOME/B820PJT/selfhost/autodeploy.sh >> $HOME/b820-cron.log 2>&1

@@ -20,7 +20,7 @@
 - https: `caddy` 컨테이너가 DuckDNS DNS 방식으로 인증서 자동 발급·갱신(80/443 불필요). `.env`의 `COMPOSE_PROFILES=https`로 같이 뜬다
 - 비밀값: `selfhost/.env`(setup-env.sh가 서버에서 생성), `selfhost/app.env`(PC에서 scp) — 둘 다 저장소 제외
 - 크론·백업: `selfhost/crontab.txt`(기존 crontab 맨 뒤에 합침), 백업 `~/b820-backup/날짜/`(14일), 기록 `~/b820-cron.log`(2000줄)
-- 업데이트: `cd ~/B820PJT && git pull && cd selfhost && GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build web`
+- 업데이트: **자동** — main에 push하면 2분 안에 autodeploy.sh(crontab)가 받아서 web 재빌드, 기록 ~/b820-cron.log. compose·Caddy 변경은 수동 `docker compose up -d --build`
 - ⚠️ 회사 공용 서버: `docker compose down -v`·prune·남의 컨테이너 조작·전역 git 설정·crontab 덮어쓰기 금지
 
 ## 전환 순서 (1회)
