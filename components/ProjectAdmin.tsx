@@ -474,7 +474,7 @@ export default function ProjectAdmin({
               ? { label: "차량 업로드(센터 지정) →", href: `${created.home}/admin?tab=${encodeURIComponent("차량 업로드")}`, primary: true }
               : { label: "센터 배정하기 →", href: `${created.home}/admin?tab=${encodeURIComponent("센터 배정")}`, primary: true },
             { label: "작업자 등록", href: `${created.home}/admin?tab=${encodeURIComponent("작업자")}` },
-            { label: "프로젝트 홈 열기", href: created.home },
+            { label: "프로젝트 홈 열기", href: created.home, tour: "open-home" },
           ]}
         >
           <p>
@@ -497,7 +497,7 @@ export default function ProjectAdmin({
           title={`${created.name} 프로젝트를 만들었습니다`}
           onClose={() => setDonePopup(false)}
           actions={[
-            { label: "프로젝트 홈으로 이동 →", href: created.home, primary: true },
+            { label: "프로젝트 홈으로 이동 →", href: created.home, primary: true, tour: "open-home" },
             { label: created.uploaded !== undefined ? "대시보드 열기" : "대시보드에서 최초 업로드", href: `${created.home}/dashboard` },
             { label: "여기서 안내 보기", onClick: () => setDonePopup(false) },
           ]}
@@ -666,7 +666,7 @@ export default function ProjectAdmin({
               {editing ? `${editing.name} 수정` : "새 프로젝트"}
             </h2>
             {!editing && (
-              <div className="mt-2 flex rounded-xl bg-gray-100 p-1 text-xs font-semibold">
+              <div data-tour="kind-tabs" className="mt-2 flex rounded-xl bg-gray-100 p-1 text-xs font-semibold">
                 {(["album", "handover", "osupdate", "link"] as Kind[]).map((k) => (
                   <button
                     key={k}
@@ -698,6 +698,7 @@ export default function ProjectAdmin({
           </div>
         </div>
 
+        <div data-tour="look">
         <p className="mb-2 text-xs font-bold text-gray-500"><Icon name="palette" /> 아이콘</p>
         <div className="mb-4 grid grid-cols-5 gap-2">
           {ICON_KEYS.map((k) => {
@@ -740,8 +741,10 @@ export default function ProjectAdmin({
             );
           })}
         </div>
+        </div>
 
         <div className="space-y-2">
+          <div data-tour="basic" className="space-y-2">
           {!isB820 && <p className="pt-1 text-xs font-bold text-gray-500"><Icon name="edit" /> 기본 정보</p>}
           {!isB820 && (
             <input
@@ -804,9 +807,10 @@ export default function ProjectAdmin({
                 </label>
             </div>
           )}
+          </div>
           {/* 기능 선택 — 프로젝트마다 쓸 기능을 켜고 끈다(lib/features). 새 사진첩은 유형을 고르면 기본값이 채워진다 */}
           {kind !== "link" && (
-            <div>
+            <div data-tour="features">
               <p className="pt-2 text-xs font-bold text-gray-500"><Icon name="puzzle" /> 기능 선택</p>
               {kind === "album" && !isB820 && (
                 <div className="mt-1.5 flex gap-1.5">
@@ -938,6 +942,7 @@ export default function ProjectAdmin({
                     : "주소에 쓰이는 영문 ID (예: b900 → /p/b900)"}
                 </p>
               </div>
+              <div data-tour="security" className="space-y-2">
               <p className="pt-2 text-xs font-bold text-gray-500"><Icon name="lock" /> 보안 · 저장</p>
               <div className="relative">
                 <input
@@ -972,8 +977,10 @@ export default function ProjectAdmin({
                   </span>
                 </label>
               )}
-              {!editing && kind === "album" && <p className="pt-2 text-xs font-bold text-gray-500"><Icon name="mail" /> 양식 · 알림</p>}
+              </div>
               {!editing && kind === "album" && (
+                <div data-tour="forms" className="space-y-2">
+                <p className="pt-2 text-xs font-bold text-gray-500"><Icon name="mail" /> 양식 · 알림</p>
                 <div>
                   <textarea
                     value={reportMail}
@@ -993,8 +1000,6 @@ export default function ProjectAdmin({
                         : "비워 두면 관리자 '메일 수신자' 탭에서 등록할 때까지 리포트 메일이 발송되지 않습니다."}
                   </p>
                 </div>
-              )}
-              {!editing && kind === "album" && (
                 <button
                   type="button"
                   onClick={() => { setSlotsError(""); setSlotsOpen(true); }}
@@ -1010,8 +1015,6 @@ export default function ProjectAdmin({
                   </span>
                   <span className="shrink-0 whitespace-nowrap pl-2 text-blue-600">설정 ›</span>
                 </button>
-              )}
-              {!editing && kind === "album" && (
                 <button
                   type="button"
                   onClick={() => { setPledgeError(""); setPledgeOpen(true); }}
@@ -1027,9 +1030,10 @@ export default function ProjectAdmin({
                   </span>
                   <span className="shrink-0 whitespace-nowrap pl-2 text-blue-600">설정 ›</span>
                 </button>
+                </div>
               )}
               {!editing && (
-                <div className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/60 px-3 py-2.5 text-xs text-gray-600">
+                <div data-tour="rawdata" className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/60 px-3 py-2.5 text-xs text-gray-600">
                   <p className="mb-1.5 font-bold text-gray-700">
                     {kind === "handover"
                       ? <><Icon name="folder-open" /> 차량 리스트 (로우데이터 · 노선별 차량현황 엑셀)</>
@@ -1108,6 +1112,7 @@ export default function ProjectAdmin({
             )}
             <button
               type="button"
+              data-tour="create-btn"
               onClick={submit}
               disabled={!canSubmit}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-600 py-3 text-sm font-semibold text-white shadow-sm transition-transform active:scale-[.98] disabled:opacity-40"

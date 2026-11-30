@@ -90,6 +90,7 @@ export default function ProjectTutorial({ slug, projectName, steps }: { slug: st
       {!hidden && (
         <button
           type="button"
+          data-tour="setup-band"
           onClick={() => show(requiredLeft ? "checklist" : "pages")}
           className="mt-3 flex w-full items-center justify-between rounded-2xl bg-amber-50 px-4 py-3 text-left text-sm text-amber-900 shadow-sm ring-1 ring-amber-200 active:bg-amber-100"
         >

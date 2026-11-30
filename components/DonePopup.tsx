@@ -9,6 +9,7 @@ export interface DoneAction {
   href?: string; // 있으면 <a>(프로젝트 홈 등 접두사 포함 절대 경로)
   onClick?: () => void;
   primary?: boolean;
+  tour?: string; // 튜토리얼 대상 표시(data-tour) — components/GuideTour
 }
 
 export default function DonePopup({
@@ -54,6 +55,7 @@ export default function DonePopup({
               <a
                 key={a.label}
                 href={a.href}
+                data-tour={a.tour}
                 className={`rounded-xl px-4 py-3 text-sm font-semibold shadow-sm ${a.primary ? `${primary} text-white` : "bg-white text-gray-700 ring-1 ring-black/5 active:bg-gray-100"}`}
               >
                 {a.label}
@@ -62,6 +64,7 @@ export default function DonePopup({
               <button
                 key={a.label}
                 type="button"
+                data-tour={a.tour}
                 onClick={a.onClick ?? onClose}
                 className={`rounded-xl px-4 py-3 text-sm font-semibold shadow-sm ${a.primary ? `${primary} text-white` : "bg-white text-gray-700 ring-1 ring-black/5 active:bg-gray-100"}`}
               >

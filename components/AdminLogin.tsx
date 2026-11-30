@@ -44,7 +44,7 @@ export default function AdminLogin({ backHref = "/b820" }: { backHref?: string }
         <h1 className="mt-3 text-xl font-bold text-gray-900">관리자</h1>
         <p className="mt-1 text-sm text-gray-500">비밀번호를 입력하세요</p>
       </div>
-      <form onSubmit={submit} className="flex flex-col gap-3">
+      <form onSubmit={submit} data-tour="login" className="flex flex-col gap-3">
         <input
           type="password"
           value={password}
