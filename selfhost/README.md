@@ -15,7 +15,7 @@
 
 
 ## 회사 서버 운영 (2026-11-30~)
-- 주소: **https://atec-pjtphoto.duckdns.org:5000** (DuckDNS → 112.220.199.44, 방화벽에서 열려 있던 5000번)
+- 주소: **https://atec-pjtphoto.duckdns.org:5000** (DuckDNS → 회사 서버, 방화벽에서 열려 있던 5000번)
 - 위치: `~/B820PJT` (GitHub 공개 저장소 클론 — 서버에 토큰 저장 안 함), compose 프로젝트 `b820-selfhost`
 - https: `caddy` 컨테이너가 DuckDNS DNS 방식으로 인증서 자동 발급·갱신(80/443 불필요). `.env`의 `COMPOSE_PROFILES=https`로 같이 뜬다
 - 비밀값: `selfhost/.env`(setup-env.sh가 서버에서 생성), `selfhost/app.env`(PC에서 scp) — 둘 다 저장소 제외
@@ -25,7 +25,7 @@
 
 ## 전환 순서 (1회)
 1. `git clone -b selfhost https://github.com/atecwarehouse-svg/B820PJT.git ~/B820PJT && cd ~/B820PJT/selfhost`
-2. `bash setup-env.sh atec-pjtphoto.duckdns.org 5000` (DuckDNS 토큰 입력) · PC에서 `scp -P 52522 app.env atecmo_support@112.220.199.44:B820PJT/selfhost/`
+2. `bash setup-env.sh atec-pjtphoto.duckdns.org 5000` (DuckDNS 토큰 입력) · PC에서 `app.env`를 scp로 `B820PJT/selfhost/`에 복사(접속 정보는 사내 문서)
 3. `docker compose up -d --build` → 빈 DB로 화면·https·PDF 확인(사용자 영향 없음)
 4. **저장 중지 공지 뒤** `bash migrate.sh` — 덤프·복원·스키마 노출·행 수 비교. `검증 통과` 아니면 중단
 5. 양식 엑셀: Supabase templates 버킷 → `data/templates/` (PC에서 받아 scp)

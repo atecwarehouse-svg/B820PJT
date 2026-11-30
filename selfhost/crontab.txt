@@ -6,5 +6,5 @@ CRON_TZ=Asia/Seoul
 0 2 * * * $HOME/B820PJT/selfhost/cron.sh teams >> $HOME/b820-cron.log 2>&1
 # 수 09:00 센터별 진척율 (예전 Vercel 0 0 * * 3 UTC)
 0 9 * * 3 $HOME/B820PJT/selfhost/cron.sh handover >> $HOME/b820-cron.log 2>&1
-# 04:00 DB·양식 백업 (bustime 03:40, atmob 03:00, atplan 03:20과 안 겹치게)
+# 04:00 DB·양식 백업 (같은 서버 다른 앱 백업 시각과 안 겹치게)
 0 4 * * * $HOME/B820PJT/selfhost/backup.sh >> $HOME/b820-cron.log 2>&1
