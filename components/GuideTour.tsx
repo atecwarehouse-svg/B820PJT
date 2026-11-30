@@ -54,11 +54,13 @@ export default function GuideTour() {
   const path = usePathname() ?? "/";
   const [step, setStep] = useState<number | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const [lost, setLost] = useState(false); // 행동 단계인데 누를 대상이 사라짐(예: 완료 팝업을 닫음) → 알약으로
 
   const go = (i: number | null) => {
     write(i);
     setStep(i);
     setRect(null);
+    setLost(false);
   };
 
   // 시작 버튼·다른 탭 아님 — 같은 탭의 이벤트와 경로 변경 때 저장된 단계를 다시 읽는다
@@ -83,15 +85,20 @@ export default function GuideTour() {
       if (!s.page.test(path) || !s.target) return setRect(null);
       const e = find(s.target);
       if (!e) {
-        if (!s.action && ++misses >= MISS_LIMIT) {
-          const j = stepFrom(step, 1, path, present);
-          return go(j < 0 ? null : j);
+        if (++misses >= MISS_LIMIT) {
+          if (s.action) setLost(true);
+          else {
+            const j = stepFrom(step, 1, path, present);
+            return go(j < 0 ? null : j);
+          }
         }
         return setRect(null);
       }
+      setLost(false);
       if (!scrolled) {
         scrolled = true;
-        e.scrollIntoView({ block: "center", behavior: "smooth" });
+        // 화면보다 키 큰 칸(기능 선택 등)은 머리부터 보이게
+        e.scrollIntoView({ block: e.offsetHeight > window.innerHeight * 0.6 ? "start" : "center", behavior: "smooth" });
       }
       setRect(e.getBoundingClientRect());
     };
@@ -122,10 +129,10 @@ export default function GuideTour() {
   const total = TOUR_STEPS.length;
 
   // 이 단계의 화면이 아님(사용자가 다른 곳으로 감·화면 넘어가는 중) — 갇히지 않게 알약만
-  if (!s.page.test(path)) {
+  if (!s.page.test(path) || lost) {
     return (
-      <div className="fixed inset-x-0 bottom-4 z-[200] flex justify-center px-4 pb-[env(safe-area-inset-bottom)]">
-        <div className="flex items-center gap-3 rounded-full bg-gray-900/90 px-4 py-2 text-xs text-white shadow-lg">
+      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[200] flex justify-center px-4 pb-[env(safe-area-inset-bottom)]">
+        <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-gray-900/90 px-4 py-2 text-xs text-white shadow-lg">
           <Icon name="compass" /> 튜토리얼 진행 중
           <button type="button" onClick={stop} className="font-semibold text-brand-200 underline-offset-2 hover:underline">
             그만하기
@@ -190,26 +197,31 @@ export default function GuideTour() {
 
   if (!rect) return null; // 대상 찾는 중
 
-  const below = window.innerHeight - rect.bottom > 230;
+  // 말풍선 자리 — 대상 아래 → 위 → (둘 다 좁으면: 키 큰 칸) 화면 아래에 고정. 어떤 경우에도 화면 밖으로 안 나가게
+  const vh = window.innerHeight;
+  const SPACE = 230;
+  const place =
+    vh - rect.bottom > SPACE ? { top: rect.bottom + PAD + 10 } : rect.top > SPACE ? { bottom: vh - rect.top + PAD + 10 } : { bottom: 16 };
+  const box = { left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 };
   return (
     <>
-      {/* 스포트라이트 — 대상 둘레만 밝게, 나머지는 어둡게. 클릭은 통과(행동 단계에서 실제 요소를 누름) */}
+      {/* 스포트라이트 — 대상 둘레만 밝게, 나머지는 어둡게. 클릭은 통과(행동 단계에서 실제 요소를 누름).
+          반짝임은 테두리 따로 — 그림자에 걸면 어두운 층 전체가 깜빡인다 */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed z-[200] rounded-2xl transition-all duration-200"
+        style={{ ...box, boxShadow: "0 0 0 9999px rgba(0,0,0,.55)" }}
+      />
       <div
         aria-hidden
         className="pointer-events-none fixed z-[200] rounded-2xl ring-2 ring-brand-400 transition-all duration-200 motion-safe:animate-pulse"
-        style={{
-          left: rect.left - PAD,
-          top: rect.top - PAD,
-          width: rect.width + PAD * 2,
-          height: rect.height + PAD * 2,
-          boxShadow: "0 0 0 9999px rgba(0,0,0,.55)",
-        }}
+        style={box}
       />
       <div
         role="dialog"
         aria-label={s.title}
         className="fixed inset-x-4 z-[201] mx-auto max-w-sm rounded-3xl bg-white p-4 shadow-xl"
-        style={below ? { top: rect.bottom + PAD + 10 } : { bottom: window.innerHeight - rect.top + PAD + 10 }}
+        style={place}
       >
         {head}
         <p className="mt-2 text-sm leading-relaxed text-gray-600">{s.body}</p>
