@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listProjects, projectHome } from "@/lib/project";
 import HelpBot from "@/components/HelpBot";
+import { TourStartButton } from "@/components/GuideTour";
 import { CARD_COLORS, PROJECT_ICONS, Svg, UI, type ColorKey } from "@/components/ProjectIcon";
 
 export const dynamic = "force-dynamic";
@@ -27,13 +28,13 @@ export default async function ProjectSelectPage() {
       <div className="relative mx-auto max-w-md px-4 pb-16 pt-14">
         {/* 우측 상단: 물음표 → 사용방법(/help), 톱니바퀴 → 프로젝트 관리(추가·수정·삭제, 관리자 비밀번호). 첫 화면에 별도 추가 버튼은 두지 않는다 */}
         <div className="absolute right-4 top-4 flex gap-2 motion-safe:animate-fade-in">
-          <Link
-            href="/help"
+          {/* 물음표 = 새 프로젝트 만들기 튜토리얼 시작(전체 설명서 /help는 튜토리얼 마지막 화면에서) */}
+          <TourStartButton
             aria-label="사용 방법"
             className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-gray-500 shadow-sm ring-1 ring-black/5 backdrop-blur transition-colors active:text-blue-600"
           >
             <Svg d={UI.help} className="h-5 w-5" />
-          </Link>
+          </TourStartButton>
           <Link
             href="/projects"
             aria-label="프로젝트 관리"
@@ -81,6 +82,7 @@ export default async function ProjectSelectPage() {
           <li className="motion-safe:animate-rise" style={rise(projects.length)}>
             <Link
               href="/projects"
+              data-tour="new-card"
               className="group flex aspect-square flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-gray-300 bg-white/60 p-3 text-center transition-all duration-150 active:scale-[.97] active:bg-white"
             >
               <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 transition-transform duration-300 group-active:rotate-90">

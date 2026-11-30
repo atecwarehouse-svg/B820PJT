@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import NavLoading from "@/components/NavLoading";
+import GuideTour from "@/components/GuideTour";
 import localFont from "next/font/local";
 import "./globals.css";
 
@@ -38,6 +39,8 @@ export default function RootLayout({
           <NavLoading />
         </Suspense>
         {children}
+        {/* 새 프로젝트 만들기 튜토리얼 — 첫 화면 물음표로 시작했을 때만 보인다 */}
+        <GuideTour />
       </body>
     </html>
   );
