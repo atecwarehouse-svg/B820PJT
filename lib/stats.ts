@@ -280,6 +280,19 @@ export interface InstallProgress {
   completedList: CompletedVehicle[]; // 날짜별 검색용 (완료 차량만)
 }
 
+/** 그 업무일(workDay 12:00 KST~)에 설치를 시작(시작 카드)하거나 저장한 차량이 하나라도 있는지 — 크론 '설치 없는 날' 판정 */
+export async function hadWorkActivity(slug: string, workDay: string): Promise<boolean> {
+  const from = new Date(`${workDay}T12:00:00+09:00`);
+  const a = from.toISOString();
+  const b = new Date(from.getTime() + 86400000).toISOString();
+  const { count, error } = await createServiceClient(slug)
+    .from("records")
+    .select("plate", { count: "exact", head: true })
+    .or(`and(start_notified_at.gte.${a},start_notified_at.lt.${b}),and(saved_at.gte.${a},saved_at.lt.${b})`);
+  if (error) throw new Error(error.message);
+  return (count ?? 0) > 0;
+}
+
 export async function loadInstallProgress(slug: string): Promise<InstallProgress> {
   const supabase = createServiceClient(slug);
   const [vehicles, completed] = await Promise.all([

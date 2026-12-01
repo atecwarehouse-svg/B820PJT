@@ -4,6 +4,7 @@ import {
   loadInProgressList,
   loadScheduleStats,
   loadInstallProgress,
+  hadWorkActivity,
 } from "@/lib/stats";
 import { workDateString, weekdayLabel } from "@/lib/work-day";
 import { sendProgressCard } from "@/lib/teams";
@@ -62,6 +63,12 @@ async function runFor(p: Project, workDay: string): Promise<Record<string, unkno
     sch.planDays?.find((d) => d.date === workDay)?.planned || sch.days.find((d) => d.date === workDay)?.planned || 0;
   if (planned === 0) {
     return { skipped: true, reason: "설치일 아님(예정 수량 0)" };
+  }
+  // 계획은 있어도 실제로 쉰 날(11/30 사용자 요청) — 그 업무일에 시작·저장한 차량이 없으면 안 보냄
+  try {
+    if (!(await hadWorkActivity(p.slug, workDay))) return { skipped: true, reason: "설치 기록 없음(쉬는 날)" };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "설치 기록 조회 실패" };
   }
 
   const complete = s.complete;
