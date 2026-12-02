@@ -1,6 +1,6 @@
 import { isAdmin } from "@/lib/admin-auth";
 import { DEFAULT_SLUG, isDefault, listProjects } from "@/lib/project";
-import { PROJECT_PERIOD_KEY, SHARED_PASSWORD_KEY, getCustom, getSetting, isQuotaMode, parsePeriod } from "@/lib/settings";
+import { PROJECT_PERIOD_KEY, SHARED_PASSWORD_KEY, TEAMS_ROOM_KEY, getCustom, getSetting, isQuotaMode, parsePeriod } from "@/lib/settings";
 import type { ProjectCustom } from "@/lib/features";
 import AdminLogin from "@/components/AdminLogin";
 import ProjectAdmin from "@/components/ProjectAdmin";
@@ -27,6 +27,8 @@ export default async function ProjectsPage() {
   const quotaModes: Record<string, boolean> = {};
   // 기능 켜기/끄기 + 맞춤 값 — 수정 폼 프리필
   const customs: Record<string, ProjectCustom> = {};
+  // 팀즈 발송 방(null=회사 기본 방, ""=보내지 않음) — 수정 폼 프리필
+  const teamsRooms: Record<string, string | null> = {};
   await Promise.all(
     projects
       .filter((p) => p.kind !== "link") // 앨범·양도양수 — 자기 스키마가 있는 프로젝트
@@ -38,11 +40,12 @@ export default async function ProjectsPage() {
         const period = parsePeriod(await getSetting(PROJECT_PERIOD_KEY, p.slug));
         if (period) periods[p.slug] = period;
         if (p.kind === "album") quotaModes[p.slug] = await isQuotaMode(p.slug);
+        if (p.kind === "album") teamsRooms[p.slug] = await getSetting(TEAMS_ROOM_KEY, p.slug);
       }),
   );
   return (
     <>
-      <ProjectAdmin projects={projects} driveShared={driveShared} periods={periods} sharedPasswords={sharedPasswords} quotaModes={quotaModes} customs={customs} />
+      <ProjectAdmin projects={projects} driveShared={driveShared} periods={periods} sharedPasswords={sharedPasswords} quotaModes={quotaModes} customs={customs} teamsRooms={teamsRooms} />
       <HelpBot />
     </>
   );

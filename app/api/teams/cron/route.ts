@@ -85,6 +85,7 @@ async function runFor(p: Project, workDay: string): Promise<Record<string, unkno
       complete,
       remain,
       projectName: brandName(p),
+      slug: p.slug,
     });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "전송 실패" };

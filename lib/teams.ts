@@ -15,7 +15,9 @@ import type { VocOperatorSummary } from "./voc";
 import { VOC_RATINGS, starBar } from "./voc";
 import { isNewModem } from "./modem";
 import { CONSULT_META, childVisible, consultTitle, type ConsultField } from "./consultation-form";
-import { INSPECTORS_KEY, getSetting } from "./settings";
+import { INSPECTORS_KEY, TEAMS_ROOM_KEY, getSetting } from "./settings";
+import { currentSlug, isDefault } from "./project";
+import { createServiceClient } from "./supabase/server";
 
 // 운수사 VOC 요약 → 팀즈 카드 블록. 항목별 평균 별점은 FactSet(라벨·별점 2열)로
 // 그려 별점 열이 세로로 정렬되게 한다. 개별 의견·특이사항은 자유 텍스트라 TextBlock.
@@ -138,8 +140,33 @@ export function kstStamp(d = new Date()): string {
   return `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))} ${hm}`;
 }
 
-async function post(url: string, card: unknown, what: string): Promise<void> {
-  const res = await fetch(url, {
+// 프로젝트 전용 팀즈 방(app_settings.teams_room) — 행이 있으면 그 프로젝트의 모든 카드(공용·검수자·호출방)가
+// 이 주소 하나로만 간다. 빈 값 = 발송 안 함(데모 기본). 행이 없으면 기존 환경변수 방(B820·B830).
+// 조회 오류를 '행 없음'으로 보면 실제 회사 방으로 새므로 오류는 throw(카드 전송 실패와 같게 처리된다).
+// slug 없이 요청 밖(크론·백그라운드)에서 부르면 b820으로 판정되니 그런 호출부는 slug를 꼭 넘길 것.
+async function roomOverride(slug?: string): Promise<string | null> {
+  let s = slug;
+  if (!s) {
+    try {
+      s = currentSlug();
+    } catch {
+      return null;
+    }
+  }
+  if (isDefault(s)) return null;
+  const { data, error } = await createServiceClient(s)
+    .from("app_settings")
+    .select("value")
+    .eq("key", TEAMS_ROOM_KEY)
+    .maybeSingle();
+  if (error) throw new Error(`팀즈 방 설정 조회 실패: ${error.message}`);
+  return data ? String(data.value ?? "").trim() : null;
+}
+
+async function post(url: string, card: unknown, what: string, slug?: string): Promise<void> {
+  const room = await roomOverride(slug);
+  if (room === "") return; // 이 프로젝트는 팀즈 발송 끔
+  const res = await fetch(room ?? url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(card),
@@ -161,7 +188,8 @@ async function postToRooms(
   inspectors?: string[],
   slug?: string, // 요청 밖(응답 후 백그라운드)에서 호출될 때 프로젝트 명시
 ): Promise<void> {
-  await post(sharedUrl, card, what);
+  await post(sharedUrl, card, what, slug);
+  if ((await roomOverride(slug)) !== null) return; // 전용 방 프로젝트는 그 방 하나로만(검수자 개인방 생략)
   await Promise.allSettled(
     (await inspectorUrls(inspectors, sharedUrl, slug)).map((u) => post(u, card, what)),
   );
@@ -175,6 +203,7 @@ export interface ProgressCardData {
   complete: number; // 누적 완료
   remain: number;
   projectName?: string; // 카드 제목의 프로젝트명 (기본 "B820")
+  slug: string; // 프로젝트 — 전용 팀즈 방 판정(크론은 요청 헤더가 없어 꼭 필요)
 }
 
 export async function sendProgressCard(d: ProgressCardData): Promise<void> {
@@ -237,7 +266,7 @@ export async function sendProgressCard(d: ProgressCardData): Promise<void> {
     ],
   };
 
-  await post(url, card, "진행현황");
+  await post(url, card, "진행현황", d.slug);
 }
 
 // 설치 시작 보고 카드 — 진행현황 카드와 같은 채팅방(설치 진행중 공유방, TEAMS_WEBHOOK_URL).

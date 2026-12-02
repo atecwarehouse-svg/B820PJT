@@ -90,6 +90,7 @@ export default function ProjectAdmin({
   sharedPasswords = {},
   quotaModes = {},
   customs = {},
+  teamsRooms = {},
 }: {
   projects: Project[];
   driveShared?: Record<string, boolean>; // 앨범 프로젝트 드라이브 폴더 링크 공유 여부
@@ -97,6 +98,7 @@ export default function ProjectAdmin({
   sharedPasswords?: Record<string, string>; // 협력업체 공용 비밀번호 (수정 폼 프리필, ""=기본값)
   quotaModes?: Record<string, boolean>; // 수량 차감 방식(공항버스형) 켜짐 여부 (수정 폼 프리필)
   customs?: Record<string, ProjectCustom>; // 기능 켜기/끄기 + 맞춤 값 (수정 폼 프리필)
+  teamsRooms?: Record<string, string | null>; // 전용 팀즈 방 (null=회사 기본 방, ""=보내지 않음)
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLElement>(null);
@@ -119,6 +121,7 @@ export default function ProjectAdmin({
   const [reportMail, setReportMail] = useState(""); // 완료리포트 메일 수신자 (쉼표·줄바꿈 구분)
   const [period, setPeriod] = useState({ start: "", end: "" }); // 프로젝트 기간 — 빈 양식 전개일정 3행 날짜
   const [quotaMode, setQuotaMode] = useState(false); // 수량 차감 방식(공항버스형)
+  const [teamsRoom, setTeamsRoom] = useState<string | null>(null); // 팀즈 발송 방 — null=회사 기본 방, ""=보내지 않음, URL=전용 방
   // 기능 켜기/끄기 + 맞춤 값(lib/features) — 새 프로젝트는 유형(B820형/B830형)을 고르면 기본값이 채워지고 하나씩 바꿀 수 있다
   const [custom, setCustom] = useState<ProjectCustom>(() => presetCustom("b820"));
   const [preset, setPreset] = useState<Preset | "">("b820"); // 마지막으로 고른 유형(직접 바꾸면 "")
@@ -180,6 +183,7 @@ export default function ProjectAdmin({
     setReportMail("");
     setPeriod({ start: "", end: "" });
     setQuotaMode(false);
+    setTeamsRoom(null);
     setCustom(presetCustom("b820"));
     setPreset("b820");
     setError("");
@@ -238,6 +242,7 @@ export default function ProjectAdmin({
           else if (!period.start && !period.end) body.period = "";
         }
         if (editing.kind === "album" && quotaMode !== (quotaModes[editing.slug] ?? false)) body.quota_mode = quotaMode;
+        if (editing.kind === "album" && teamsRoom !== (teamsRooms[editing.slug] ?? null)) body.teams_room = teamsRoom;
       // 기능 설정 — B820 포함, 링크 카드 제외. 바뀐 경우에만 보낸다
       if (editing.kind !== "link" && JSON.stringify(custom) !== JSON.stringify(customs[editing.slug] ?? presetCustom("b820"))) body.custom = custom;
       }
@@ -267,6 +272,7 @@ export default function ProjectAdmin({
         ...(period.start && period.end ? { period } : {}),
         custom,
         ...(quotaMode ? { quota_mode: true } : {}),
+        ...(teamsRoom !== null ? { teams_room: teamsRoom } : {}),
       });
       if (j) {
         // 로우데이터를 붙였으면 바로 차량 리스트 등록 (API 노출 실패 시엔 건너뛰고 안내만)
@@ -353,6 +359,7 @@ export default function ProjectAdmin({
     setShareLink(driveShared[p.slug] ?? false);
     setPeriod(periods[p.slug] ?? { start: "", end: "" });
     setQuotaMode(quotaModes[p.slug] ?? false);
+    setTeamsRoom(teamsRooms[p.slug] ?? null);
     setCustom(customs[p.slug] ?? presetCustom("b820"));
     setPreset("");
     setConfirmSlug("");
@@ -805,6 +812,32 @@ export default function ProjectAdmin({
                     </span>
                   </span>
                 </label>
+              <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+                <label className="text-xs font-bold text-gray-700">
+                  팀즈 발송 방
+                  <select
+                    value={teamsRoom === null ? "env" : teamsRoom === "" ? "off" : "room"}
+                    onChange={(e) => setTeamsRoom(e.target.value === "env" ? null : e.target.value === "off" ? "" : "https://")}
+                    className={`${input} mt-1`}
+                  >
+                    <option value="env">회사 기본 방 (B820과 같은 방)</option>
+                    <option value="room">이 프로젝트 전용 방</option>
+                    <option value="off">보내지 않음 (시연·테스트용)</option>
+                  </select>
+                </label>
+                {teamsRoom !== null && teamsRoom !== "" && (
+                  <input
+                    value={teamsRoom}
+                    onChange={(e) => setTeamsRoom(e.target.value.trim() || "https://")}
+                    placeholder="전용 방 웹후크 주소 (https://…)"
+                    aria-label="전용 팀즈 방 웹후크 주소"
+                    className={`${input} mt-1`}
+                  />
+                )}
+                <p className="mt-1 text-[11px] text-gray-500">
+                  전용 방·보내지 않음을 고르면 이 프로젝트의 모든 카드(진행현황·설치 시작/완료·관리자 호출·검수자 개인방)가 그 방으로만 가거나 아무 데도 안 갑니다.
+                </p>
+              </div>
             </div>
           )}
           </div>

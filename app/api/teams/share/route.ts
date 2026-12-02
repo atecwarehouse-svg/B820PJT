@@ -218,6 +218,7 @@ export async function POST(req: NextRequest) {
     } else {
       await sendProgressCard({
         projectName,
+        slug: currentSlug(),
         label: (b.label ?? "").toString().slice(0, 40),
         todayPlanned: n(b.todayPlanned),
         inProgress: n(b.inProgress),

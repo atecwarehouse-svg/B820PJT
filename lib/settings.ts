@@ -247,6 +247,8 @@ export async function getSlotConfig(slug?: string): Promise<SlotConfig> {
 export const CONSULT_FORM_KEY = "consult_form";
 // 검수자(이름 → 팀즈 개인방 웹훅) JSON — 관리자 '검수자' 탭. 없으면 환경변수 TEAMS_INSPECTOR_WEBHOOKS(기존 4명). 파서는 lib/teams.ts
 export const INSPECTORS_KEY = "inspectors";
+// 프로젝트 전용 팀즈 방 웹훅 — 있으면 모든 카드가 여기로만, 빈 값이면 발송 안 함(데모). 없으면 환경변수 방. 해석은 lib/teams.ts roomOverride
+export const TEAMS_ROOM_KEY = "teams_room";
 export async function getConsultConfig(slug?: string): Promise<ConsultField[]> {
   return parseConsultConfig(await getSetting(CONSULT_FORM_KEY, slug));
 }

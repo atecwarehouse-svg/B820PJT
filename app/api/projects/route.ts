@@ -14,7 +14,7 @@ import {
 import { colorKey, iconKey } from "@/components/ProjectIcon";
 import { createProjectFolder, deleteFolder, folderLink, renameFile, setLinkSharing, trashFile } from "@/lib/gdrive";
 import { TEMPLATE_BUCKET } from "@/lib/template-path";
-import { PHOTO_SLOTS_KEY, PLEDGE_TEMPLATE_KEY, PROJECT_PERIOD_KEY, QUOTA_MODE_KEY, REPORT_MAIL_KEY, SHARED_PASSWORD_KEY, parsePeriod, setSetting } from "@/lib/settings";
+import { PHOTO_SLOTS_KEY, PLEDGE_TEMPLATE_KEY, PROJECT_PERIOD_KEY, QUOTA_MODE_KEY, REPORT_MAIL_KEY, SHARED_PASSWORD_KEY, TEAMS_ROOM_KEY, parsePeriod, setSetting } from "@/lib/settings";
 import { toSlotConfigJson, validateSlotConfig } from "@/lib/slots";
 import { validatePledgeTemplate } from "@/lib/pledge-template";
 import { FEATURES_KEY, cleanCustom, parsePlateRules } from "@/lib/features";
@@ -54,6 +54,16 @@ async function authorized(body: Body): Promise<boolean> {
 async function readBody(req: NextRequest): Promise<Body | null> {
   return (await req.json().catch(() => null)) as Body | null;
 }
+
+// 팀즈 발송 방(app_settings.teams_room) — undefined=안 바꿈, null=회사 기본 방(행 삭제), ""=보내지 않음, https URL=전용 방
+function parseTeamsRoom(v: unknown): string | null | undefined | false {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  if (typeof v !== "string") return false;
+  const s = v.trim();
+  return s === "" || (/^https:\/\/\S+$/.test(s) && s.length <= 2000) ? s : false;
+}
+const BAD_ROOM = "팀즈 전용 방 주소는 https:// 로 시작하는 웹후크 주소여야 합니다.";
 
 function validUrl(url: string): boolean {
   if (url.startsWith("/")) return true; // 이 앱 안의 경로
@@ -178,6 +188,9 @@ export async function POST(req: NextRequest) {
       settings.push({ key: FEATURES_KEY, value: JSON.stringify(c) });
     }
     if (body.quota_mode === true) settings.push({ key: QUOTA_MODE_KEY, value: "1" });
+    const room = parseTeamsRoom(body.teams_room);
+    if (room === false) return bad(BAD_ROOM);
+    if (typeof room === "string") settings.push({ key: TEAMS_ROOM_KEY, value: room });
 
     // 1) 드라이브 폴더
     let folderId: string;
@@ -252,7 +265,7 @@ export async function POST(req: NextRequest) {
         if (!error) saved = true;
       }
       if (!saved) {
-        warning = (warning ? warning + " " : "") + "사진 양식·서약서 양식·메일 수신자 저장은 실패했습니다. 관리자 페이지에서 다시 지정하세요.";
+        warning = (warning ? warning + " " : "") + "사진 양식·서약서 양식·메일 수신자·팀즈 발송 방 저장은 실패했습니다. 관리자 페이지에서 다시 지정하세요.";
       }
     }
     const photoSlots = saved && settings.some((s) => s.key === PHOTO_SLOTS_KEY);
@@ -412,6 +425,9 @@ export async function PUT(req: NextRequest) {
   }
   // 수량 차감 방식(공항버스형) — 앨범 프로젝트(B820 제외)만, true/false
   const quotaMode = row.kind === "album" && !isDefault(slug) && typeof body.quota_mode === "boolean" ? body.quota_mode : undefined;
+  // 팀즈 발송 방 — 앨범 프로젝트(B820 제외)만
+  const teamsRoom = row.kind === "album" && !isDefault(slug) ? parseTeamsRoom(body.teams_room) : undefined;
+  if (teamsRoom === false) return bad(BAD_ROOM);
   // 기능 켜기/끄기 + 맞춤 값 — 링크 카드 빼고 전부(B820 포함)
   let custom: string | undefined;
   if (row.kind !== "link" && body.custom != null) {
@@ -420,7 +436,7 @@ export async function PUT(req: NextRequest) {
     if (badLines.length) return bad(`차번 규칙 ${badLines.join(", ")}번째 줄 형식을 확인하세요. (예: 공항리무진, 18~46, 서울75사11, 2)`);
     custom = JSON.stringify(c);
   }
-  if (!Object.keys(patch).length && shareLink === undefined && period === undefined && sharedPw === undefined && quotaMode === undefined && custom === undefined) return bad("바꿀 내용이 없습니다.");
+  if (!Object.keys(patch).length && shareLink === undefined && period === undefined && sharedPw === undefined && quotaMode === undefined && custom === undefined && teamsRoom === undefined) return bad("바꿀 내용이 없습니다.");
 
   if (Object.keys(patch).length) {
     const { error } = await sb.from("projects").update(patch).eq("slug", slug);
@@ -446,6 +462,18 @@ export async function PUT(req: NextRequest) {
   if (quotaMode !== undefined) {
     await setSetting(QUOTA_MODE_KEY, quotaMode ? "1" : "", slug).catch(() => {
       warning = (warning ? warning + " " : "") + "수량 차감 방식 설정 저장에 실패했습니다. 잠시 뒤 다시 저장해 주세요.";
+    });
+  }
+  if (teamsRoom !== undefined) {
+    const done =
+      teamsRoom === null
+        ? (async () => {
+            const { error } = await createServiceClient(slug).from("app_settings").delete().eq("key", TEAMS_ROOM_KEY);
+            if (error) throw error;
+          })()
+        : setSetting(TEAMS_ROOM_KEY, teamsRoom, slug);
+    await done.catch(() => {
+      warning = (warning ? warning + " " : "") + "팀즈 발송 방 저장에 실패했습니다. 잠시 뒤 다시 저장해 주세요.";
     });
   }
   // 드라이브 폴더 링크 공유 켜기/끄기 (실패해도 나머지 수정은 유지)

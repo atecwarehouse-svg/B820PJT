@@ -160,6 +160,7 @@ export async function uploadPhoto(opts: {
   contentType?: string;
   subfolder?: string;
   topFolder?: string;
+  rootId?: string; // 프로젝트 폴더 ID — 요청 밖(스크립트)에서 부를 때. 없으면 현재 요청의 프로젝트 폴더
 }): Promise<string> {
   const d = drive();
   try {
@@ -182,10 +183,11 @@ async function createPhotoFile(
     contentType?: string;
     subfolder?: string;
     topFolder?: string;
+    rootId?: string;
   },
 ): Promise<string> {
   const { plate, operator, fileName, body, contentType = "image/jpeg", subfolder, topFolder } = opts;
-  const root = await projectRoot();
+  const root = opts.rootId ?? (await projectRoot());
   const base = topFolder ? await ensureFolderCached(d, topFolder, root) : root;
   const operatorFolder = await ensureFolderCached(d, operator || "미지정", base);
   const plateFolder = await ensureFolderCached(d, plate, operatorFolder);
