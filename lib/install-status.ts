@@ -50,6 +50,10 @@ async function inspectorsFor(slug: string, operator: string, startedAt: string |
   return [];
 }
 
+// 팀즈 카드 사진 주소의 앞부분 — 팀즈 이미지 서버는 우리 서버(duckdns:5000, 비표준 포트) 이미지를 못 받아 깨진다(12/2 확인).
+// 그래서 Vercel(443)이 /api/photo/* 만 우리 서버로 대신 받아 전달한다(vercel.json rewrites). 비우면 요청 주소 그대로.
+const TEAMS_PHOTO_ORIGIN = process.env.TEAMS_PHOTO_ORIGIN ?? "https://atecmobilitycs-pjtphoto.vercel.app";
+
 export async function notifyInstallProgress(opts: {
   supabase: SB;
   plate: string;
@@ -222,7 +226,7 @@ export async function notifyInstallProgress(opts: {
         return (a.sort_order ?? 0) - (b.sort_order ?? 0);
       })
       .map((p) => ({
-        url: `${origin}/api/photo/${encodeURIComponent(p.storage_path)}`,
+        url: `${TEAMS_PHOTO_ORIGIN || origin}/api/photo/${encodeURIComponent(p.storage_path)}`,
         label: (p.label as string) ?? "",
       }));
     // 종료시간 = 최초 완료 카드 발송 시각(재발송에도 유지), 소요시간 = 시작~종료

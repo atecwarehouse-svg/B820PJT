@@ -1,9 +1,15 @@
 {
   "redirects": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api/photo/).*)",
       "destination": "https://atec-pjtphoto.duckdns.org:5000/$1",
       "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/photo/:id",
+      "destination": "https://atec-pjtphoto.duckdns.org:5000/api/photo/:id"
     }
   ]
 }
