@@ -163,13 +163,44 @@ async function roomOverride(slug?: string): Promise<string | null> {
   return data ? String(data.value ?? "").trim() : null;
 }
 
+// ── ATEC 테마(wms-nextjs 카드와 같은 모양) — 모든 카드가 post()를 거치므로 여기서 한 번에 입힌다 ──
+// 맨 위 ATEC 로고 · 첫 줄 제목은 크게(앞 이모지 제거) · 맨 바깥 FactSet은 회색 강조 상자 · 맨 아래 '앱 이름 | 시각' 줄.
+// 로고는 팀즈 서버가 직접 받아 가므로 공개 운영 주소(APP_URL로 변경 가능).
+const ATEC_LOGO_URL = `${process.env.APP_URL || "https://atec-pjtphoto.duckdns.org:5000"}/atec_wordmark.png`;
+const LEAD_EMOJI = /^(?:\p{Extended_Pictographic}|️|‍|\s)+/u;
+type Block = Record<string, unknown>;
+
+export function atecTheme(card: unknown): unknown {
+  const c = card as { attachments?: { content?: { body?: Block[] } }[] };
+  const att = c?.attachments?.[0];
+  const body = att?.content?.body;
+  if (!att || !Array.isArray(body)) return card;
+  const themed = body.map((b, i): Block => {
+    if (i === 0 && b.type === "TextBlock")
+      return { ...b, text: String(b.text ?? "").replace(LEAD_EMOJI, ""), size: "ExtraLarge", weight: "Bolder", spacing: "Small" };
+    if (b.type === "FactSet") return { type: "Container", style: "emphasis", bleed: true, spacing: "Medium", items: [b] };
+    return b;
+  });
+  const footer = {
+    type: "ColumnSet",
+    spacing: "Medium",
+    separator: true,
+    columns: [
+      { type: "Column", width: "stretch", items: [{ type: "TextBlock", text: "ATEC 프로젝트 산출물 관리", size: "Small", isSubtle: true, wrap: true }] },
+      { type: "Column", width: "auto", items: [{ type: "TextBlock", text: kstStamp(), size: "Small", isSubtle: true }] },
+    ],
+  };
+  const logo = { type: "Image", url: ATEC_LOGO_URL, altText: "ATEC", height: "22px" };
+  return { ...c, attachments: [{ ...att, content: { ...att.content, body: [logo, ...themed, footer] } }, ...c.attachments!.slice(1)] };
+}
+
 async function post(url: string, card: unknown, what: string, slug?: string): Promise<void> {
   const room = await roomOverride(slug);
   if (room === "") return; // 이 프로젝트는 팀즈 발송 끔
   const res = await fetch(room ?? url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(card),
+    body: JSON.stringify(atecTheme(card)),
     signal: AbortSignal.timeout(POST_TIMEOUT_MS),
   });
   if (!res.ok) {
