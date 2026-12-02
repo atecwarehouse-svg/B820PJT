@@ -179,6 +179,9 @@ async function main() {
   // 5) 설치 기록 + 사진
   const wStart = Date.parse(kst(W, "12:00")); // 오늘 업무일 시작 — 오늘 기록 시각이 전날 업무일로 넘어가지 않게
   const todayAt = (minAgo: number) => new Date(Math.max(now.getTime() - minAgo * 60000, wStart + (300 - minAgo) * 1000)).toISOString();
+  // 발송 지문을 일부러 틀린 값으로 — 시연 중 이 차량을 저장·촬영하면 "수정 재발송"으로 카드가 바로 나간다
+  // (시각은 그대로 유지돼 카드의 시작·종료 시각·소요시간이 자연스럽다)
+  const RESEND = { start_notified_sig: "seed", complete_notified_sig: "seed" };
   const base = (v: V) => ({
     plate: v.plate, operator: v.op.name, route: v.route, install_date: v.date, year: v.model[0], model: v.model[2],
     team: teamLabel(TEAMS[v.no % TEAMS.length]), custom_slots: [], na_slots: [],
@@ -211,7 +214,7 @@ async function main() {
     const saved = isToday ? todayAt(40 + v.no) : kst(addDays(v.date, 1), `0${1 + (v.no % 4)}:${pad(10 + (v.no % 45))}`);
     must(await sb.from("records").insert({
       ...base(v), check_na_slots: OPTIONAL_CHECKS, check_note: "이상 없음", extra_note: "없음",
-      saved_at: saved, updated_at: saved, start_notified_at: start, complete_notified_at: saved,
+      saved_at: saved, updated_at: saved, start_notified_at: start, complete_notified_at: saved, ...RESEND,
     }), "records 저장");
     await putPhotos(v, BEFORE_SLOTS.concat(AFTER_SLOTS), saved);
     await putChecks(v, start);
@@ -220,7 +223,7 @@ async function main() {
   for (const v of working) {
     const t = todayAt(25 + v.no);
     must(await sb.from("records").insert({
-      ...base(v), updated_at: t, start_notified_at: t, check_na_slots: OPTIONAL_CHECKS, check_note: "이상 없음",
+      ...base(v), updated_at: t, start_notified_at: t, start_notified_sig: RESEND.start_notified_sig, check_na_slots: OPTIONAL_CHECKS, check_note: "이상 없음",
     }), "records 저장");
     await putPhotos(v, BEFORE_SLOTS, t);
     await putChecks(v, t);
