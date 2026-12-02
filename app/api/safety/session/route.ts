@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { currentProject, isDefault } from "@/lib/project";
+import { currentProject, isDefault, projectPath } from "@/lib/project";
+import { getCustom } from "@/lib/settings";
+import { sendPledgeLinkCard } from "@/lib/teams";
+import { originFromRequest } from "@/lib/install-status";
 import { createServiceClient } from "@/lib/supabase/server";
 import { checkAdminPassword, isAdmin } from "@/lib/admin-auth";
 import { deletePhoto } from "@/lib/gdrive";
@@ -67,7 +70,30 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ id: data.id });
+
+  // 기능 선택 '서약서 링크 팀즈 발송'이 켜진 프로젝트 — 서명 링크 카드를 바로 보낸다(실패해도 세션은 유지)
+  let teams: "sent" | "failed" | undefined;
+  if ((await getCustom(project.slug)).flags.pledgeTeams) {
+    const link = `${originFromRequest(req) || req.nextUrl.origin}${projectPath(project.slug, `/safety/${data.id}`)}`;
+    teams = await sendPledgeLinkCard({
+      projectName: isDefault(project.slug) ? undefined : project.name,
+      manager,
+      operator: payload.operator as string | null,
+      location: payload.location as string | null,
+      installDate: installDate || null,
+      startTime: payload.start_time as string | null,
+      quantity: payload.quantity as string | null,
+      beforeUrl: link,
+      afterUrl: `${link}?phase=after`,
+    }).then(
+      () => "sent" as const,
+      (e) => {
+        console.warn("[safety] 팀즈 서명 링크 발송 실패:", e instanceof Error ? e.message : e);
+        return "failed" as const;
+      },
+    );
+  }
+  return NextResponse.json({ id: data.id, teams });
 }
 
 // DELETE /api/safety/session  body: { sessionId, password }

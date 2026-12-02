@@ -726,6 +726,62 @@ export async function sendAdminCallCard(d: {
   await post(url, card, "호출카드");
 }
 
+// 안전관리 서약서 서명 링크 — 서약서를 만들면 설치 카드 방(TEAMS_COMPLETE_WEBHOOK_URL, 전용 방이 있으면 그 방)으로.
+// 작업자가 카드의 버튼을 눌러 바로 서명 화면을 연다. 기능 선택 pledgeTeams가 켜진 프로젝트만(호출부에서 판정).
+export async function sendPledgeLinkCard(d: {
+  projectName?: string;
+  manager: string;
+  operator?: string | null;
+  location?: string | null;
+  installDate?: string | null;
+  startTime?: string | null;
+  quantity?: string | null;
+  beforeUrl: string;
+  afterUrl: string;
+}): Promise<void> {
+  const url = process.env.TEAMS_COMPLETE_WEBHOOK_URL;
+  if (!url) throw new Error("설치 카드 웹후크(TEAMS_COMPLETE_WEBHOOK_URL)가 설정되지 않았습니다.");
+  const facts = [
+    ["설치일자", d.installDate],
+    ["운수사", d.operator],
+    ["장소", d.location],
+    ["작업 시작", d.startTime],
+    ["수량", d.quantity],
+    ["안전관리자", d.manager],
+  ]
+    .filter(([, v]) => v)
+    .map(([title, value]) => ({ title: title as string, value: value as string }));
+  const card = {
+    type: "message",
+    attachments: [
+      {
+        contentType: "application/vnd.microsoft.card.adaptive",
+        content: {
+          $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
+          type: "AdaptiveCard",
+          version: "1.4",
+          body: [
+            { type: "TextBlock", text: "안전관리 서약서 서명 요청", wrap: true },
+            {
+              type: "TextBlock",
+              text: `${d.projectName ? `${d.projectName} · ` : ""}작업 전에 아래 버튼으로 서명해 주세요.`,
+              isSubtle: true,
+              spacing: "None",
+              wrap: true,
+            },
+            { type: "FactSet", facts },
+          ],
+          actions: [
+            { type: "Action.OpenUrl", title: "설치 전 서명하기", url: d.beforeUrl },
+            { type: "Action.OpenUrl", title: "설치 후 서명하기", url: d.afterUrl },
+          ],
+        },
+      },
+    ],
+  };
+  await post(url, card, "서약서 링크");
+}
+
 // 설치 완료(사진 13장 업로드) 시 별도 채팅방으로 보내는 카드.
 // 웹후크: TEAMS_COMPLETE_WEBHOOK_URL (진행현황 카드와 다른 채팅방). 미설정 시 조용히 건너뜀.
 // photos: 공개 HTTPS 절대 URL(앱 /api/photo/...) — Teams가 직접 받아 렌더링(데이터URI 미지원).

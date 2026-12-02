@@ -14,6 +14,7 @@ export const FEATURES = [
   { key: "voc", label: "운수사 VOC", desc: "홈의 운수사 VOC 버튼", kinds: ["album"], b820: true, b830: true },
   { key: "teamCall", label: "설치팀 호출", desc: "홈의 설치팀 호출(전화) 버튼", kinds: ["album"], b820: true, b830: true },
   { key: "safety", label: "안전관리 서약서", desc: "홈의 안전관리 서약서 메뉴", kinds: ["album"], b820: true, b830: true },
+  { key: "pledgeTeams", label: "서약서 링크 팀즈 발송", desc: "안전관리 서약서를 만들면 설치 전·후 서명 링크 카드를 팀즈 설치 카드 방(전용 방이 있으면 그 방)으로 바로 보냄", kinds: ["album"], b820: false, b830: false },
   { key: "teams", label: "설치팀별 확인", desc: "홈의 설치팀별 확인 메뉴", kinds: ["album"], b820: true, b830: true },
   { key: "weather", label: "날씨", desc: "홈 오른쪽 위 작업 시간대 날씨", kinds: ["album"], b820: true, b830: true },
   { key: "bisKakao", label: "BIS·카카오맵 점검 항목", desc: "리포트·운행시작 보고의 인천 BIS·카카오맵(초정밀) 점검란 — 인천 시내버스(B820) 전용, 새 프로젝트는 기본 꺼짐", kinds: ["album"], b820: false, b830: false },

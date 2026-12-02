@@ -38,6 +38,7 @@ export default function SafetyManager({ sessions }: { sessions: PledgeSessionRow
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [createdId, setCreatedId] = useState<string | null>(null);
+  const [teamsSent, setTeamsSent] = useState<"sent" | "failed" | undefined>(); // 서명 링크 팀즈 발송 결과(기능 켜진 프로젝트만)
   const [copied, setCopied] = useState<string | null>(null); // 복사된 링크 키 (`세션id:단계`)
 
   // 설치 전/후 서명 링크 — 같은 세션이라 서명 취합·PDF는 함께 된다.
@@ -74,6 +75,7 @@ export default function SafetyManager({ sessions }: { sessions: PledgeSessionRow
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "생성 실패");
       setCreatedId(json.id);
+      setTeamsSent(json.teams);
       setCopied(null);
       sigRef.current?.clear();
       router.refresh(); // 목록 갱신
@@ -203,6 +205,11 @@ export default function SafetyManager({ sessions }: { sessions: PledgeSessionRow
 
         {createdId && (
           <div className="mt-3 space-y-2">
+            {teamsSent && (
+              <p className={`rounded-xl px-3 py-2 text-xs font-semibold ${teamsSent === "sent" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-600"}`}>
+                {teamsSent === "sent" ? "팀즈로 서명 링크를 보냈습니다." : "팀즈 발송에 실패했습니다 — 아래 링크를 복사해 직접 보내 주세요."}
+              </p>
+            )}
             {(["before", "after"] as const).map((p) => {
               const link = signLink(createdId, p);
               const key = `${createdId}:${p}`;
