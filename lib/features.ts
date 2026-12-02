@@ -14,6 +14,7 @@ export const FEATURES = [
   { key: "voc", label: "운수사 VOC", desc: "홈의 운수사 VOC 버튼", kinds: ["album"], b820: true, b830: true },
   { key: "teamCall", label: "설치팀 호출", desc: "홈의 설치팀 호출(전화) 버튼", kinds: ["album"], b820: true, b830: true },
   { key: "safety", label: "안전관리 서약서", desc: "홈의 안전관리 서약서 메뉴", kinds: ["album"], b820: true, b830: true },
+  { key: "demoCards", label: "시연 모드 카드", desc: "저장할 때마다 팀즈 카드 발송 — 1·2단계 저장=설치 시작 카드, 3단계 저장=설치 완료 카드(사진 조건·완료 여부·수정 여부와 상관없이). 외부 시연용", kinds: ["album"], b820: false, b830: false },
   { key: "pledgeTeams", label: "서약서 링크 팀즈 발송", desc: "안전관리 서약서를 만들면 설치 전·후 서명 링크 카드를 팀즈 설치 카드 방(전용 방이 있으면 그 방)으로 바로 보냄", kinds: ["album"], b820: false, b830: false },
   { key: "teams", label: "설치팀별 확인", desc: "홈의 설치팀별 확인 메뉴", kinds: ["album"], b820: true, b830: true },
   { key: "weather", label: "날씨", desc: "홈 오른쪽 위 작업 시간대 날씨", kinds: ["album"], b820: true, b830: true },

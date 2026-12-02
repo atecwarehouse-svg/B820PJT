@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import type { CustomSlot } from "@/lib/slots";
-import { getSlotConfig } from "@/lib/settings";
+import { getCustom, getSlotConfig } from "@/lib/settings";
 import { notifyInstallProgress, originFromRequest } from "@/lib/install-status";
 import { autoEndPledgeSessions } from "@/lib/pledge-end";
 import { currentSlug } from "@/lib/project";
@@ -229,8 +229,10 @@ export async function POST(req: NextRequest) {
   if (body.saved) {
     const origin = originFromRequest(req) || req.nextUrl.origin;
     const slug = currentSlug(); // 응답 후에는 headers()를 못 읽으므로 여기서 확보
+    // 시연 모드: 1·2단계 저장(mid)=시작 카드, 3단계 저장=완료 카드를 매번 보낸다
+    const force = (await getCustom(slug)).flags.demoCards ? (body.mid ? "start" : "complete") : undefined;
     runAfterResponse(async () => {
-      await notifyInstallProgress({ supabase, plate, origin, slug });
+      await notifyInstallProgress({ supabase, plate, origin, slug, force });
       // 금일 예정 차량이 전부 완료·설치제외면 서약서 세션을 자동 종료
       await autoEndPledgeSessions(supabase, slug);
     });

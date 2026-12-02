@@ -59,8 +59,9 @@ export async function notifyInstallProgress(opts: {
   plate: string;
   origin: string;
   slug: string; // 프로젝트 — 응답 후 백그라운드에서 실행되므로 호출자가 명시
+  force?: "start" | "complete"; // 시연 모드(기능 demoCards) — 조건·지문 무시하고 이 카드를 보낸다
 }): Promise<void> {
-  const { supabase, plate, origin, slug } = opts;
+  const { supabase, plate, origin, slug, force } = opts;
   // B820이 아닌 프로젝트는 카드 제목에 프로젝트명을 붙인다(공용 채팅방에서 구분)
   const projectName = isDefault(slug) ? undefined : (await getProject(slug))?.name;
   const cfg = await getSlotConfig(slug); // 프로젝트별 사진 양식(칸 구성)
@@ -211,8 +212,8 @@ export async function notifyInstallProgress(opts: {
   };
 
   // 설치 완료 — 14칸 충족: 완료 카드만 발송(시작 카드 재발송 생략)
-  if (completed) {
-    if (!shouldSend(rec.complete_notified_at, rec.complete_notified_sig, completeSig)) {
+  if (force ? force === "complete" : completed) {
+    if (!force && !shouldSend(rec.complete_notified_at, rec.complete_notified_sig, completeSig)) {
       // 지문 도입 전 발송분: 현재 내용을 지문으로 기록해 이후 수정 감지 기준으로 삼는다
       if (hasCheckCols && rec.complete_notified_at && !rec.complete_notified_sig) {
         await stamp({ complete_notified_sig: completeSig });
@@ -259,9 +260,9 @@ export async function notifyInstallProgress(opts: {
   // 설치 시작 — 설치전 7칸 + 이상유무 8칸 충족.
   // 이미 완료 카드가 나간 차량은 제외 — 재촬영으로 사진을 잠깐 지웠다 저장해도
   // 뒤늦은 '설치 시작' 카드가 나가지 않도록.
-  if (started) {
-    if (rec.complete_notified_at) return;
-    if (!shouldSend(rec.start_notified_at, rec.start_notified_sig, startSig)) {
+  if (force ? force === "start" : started) {
+    if (!force && rec.complete_notified_at) return;
+    if (!force && !shouldSend(rec.start_notified_at, rec.start_notified_sig, startSig)) {
       // 지문 도입 전 발송분: 현재 내용을 지문으로 기록해 이후 수정 감지 기준으로 삼는다
       if (hasCheckCols && rec.start_notified_at && !rec.start_notified_sig) {
         await stamp({ start_notified_sig: startSig });
