@@ -165,8 +165,9 @@ async function roomOverride(slug?: string): Promise<string | null> {
 
 // ── ATEC 테마(wms-nextjs 카드와 같은 모양) — 모든 카드가 post()를 거치므로 여기서 한 번에 입힌다 ──
 // 맨 위 ATEC 로고 · 첫 줄 제목은 크게(앞 이모지 제거) · 맨 바깥 FactSet은 회색 강조 상자 · 맨 아래 '앱 이름 | 시각' 줄.
-// 로고는 팀즈 서버가 직접 받아 가므로 공개 운영 주소(APP_URL로 변경 가능).
-const ATEC_LOGO_URL = `${process.env.APP_URL || "https://atec-pjtphoto.duckdns.org:5000"}/atec_wordmark.png`;
+// 로고는 팀즈 서버가 직접 받아 간다 — 우리 서버(duckdns:5000, 비표준 포트)는 팀즈가 못 받아 깨졌다(12/2).
+// 그래서 팀즈에서 보이는 것이 확인된 wms 앱(443)의 같은 파일을 쓴다. ATEC_LOGO_URL 환경변수로 바꿀 수 있음.
+const ATEC_LOGO_URL = process.env.ATEC_LOGO_URL || "https://amwarehouse.vercel.app/atec_wordmark.png";
 const LEAD_EMOJI = /^(?:\p{Extended_Pictographic}|️|‍|\s)+/u;
 type Block = Record<string, unknown>;
 
