@@ -319,11 +319,13 @@ export async function POST(req: NextRequest) {
   }
 
   // 원본 계획 보관 — 수량 차감 방식의 리포트 누적 계획 기준(lib/quota.ts). 지난 날짜는 이전 보관값 유지.
+  // 단 '올린 양식 그대로'(ownForm)는 엑셀이 계획 원본이라 파일 값 그대로 — 사무실이 지난 날짜 계획을 고쳐 올리면
+  // 그대로 따라가야 엑셀 누적 계획과 같다(12/07 파일: 11/30 16→15·12/10 +1인데 앱 누적이 1대 많았음).
   // 실패해도 일정 반영은 유지(누적 계획이 예정일 대수로 폴백될 뿐).
   try {
     const today = workDateString(new Date());
-    await savePlanDays(mergePlan(await getPlanDays(), filePlan, today));
-    await savePlanOps(mergePlan(await getPlanOps(), filePlanOps, today));
+    await savePlanDays(ownForm ? filePlan : mergePlan(await getPlanDays(), filePlan, today));
+    await savePlanOps(ownForm ? filePlanOps : mergePlan(await getPlanOps(), filePlanOps, today));
   } catch (e) {
     console.error("[import/schedule] 원본 계획 보관 실패", e instanceof Error ? e.message : e);
   }
